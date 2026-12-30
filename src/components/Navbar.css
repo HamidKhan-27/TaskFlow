@@ -1,0 +1,252 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  position: sticky;
+  top: 20px;
+  z-index: 100;
+  flex-shrink: 0;
+  min-height: 76px;
+  padding: 12px 24px;
+  background: var(--color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-clay-sm);
+}
+
+/* Brand */
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+
+  background: var(--color-primary);
+  border-radius: 12px;
+  box-shadow: var(--shadow-clay-sm);
+
+  font-size: 20px;
+  font-weight: var(--font-extrabold);
+}
+
+.navbar-brand h2 {
+  font-size: 22px;
+  font-weight: var(--font-extrabold);
+  letter-spacing: -1px;
+}
+
+.navbar-brand h2 span {
+  color: var(--color-accent);
+}
+
+/* Search */
+
+.navbar-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 340px;
+  padding: 12px 16px;
+
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-clay-inset);
+
+  color: var(--color-text-muted);
+}
+
+.navbar-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-sm);
+}
+
+.search-shortcut {
+  font-size: var(--font-xs);
+  white-space: nowrap;
+}
+
+/* Actions */
+
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.notification-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+
+  display: grid;
+  place-items: center;
+
+  background: rgba(255, 255, 255, 0.7);
+  border: none;
+  border-radius: 14px;
+  box-shadow: var(--shadow-clay-sm);
+  color: var(--color-text);
+}
+
+.notification-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e58d82;
+}
+
+/* Profile */
+
+.navbar-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: var(--radius-md);
+}
+
+.navbar-avatar {
+  width: 38px;
+  height: 38px;
+
+  display: grid;
+  place-items: center;
+
+  background: var(--color-primary);
+  border-radius: 12px;
+  font-weight: var(--font-bold);
+}
+
+.navbar-user-info h4 {
+  font-size: var(--font-sm);
+  font-weight: var(--font-semibold);
+}
+
+.navbar-user-info span {
+  font-size: var(--font-xs);
+  color: var(--color-text-muted);
+}
+
+/* Navbar Refinements */
+
+.navbar {
+  min-height: 78px;
+  padding: 12px 26px;
+  transition: box-shadow 0.25s ease;
+}
+
+/* Brand */
+
+.navbar-brand {
+  cursor: pointer;
+}
+
+.brand-mark {
+  transition: transform 0.25s ease;
+}
+
+.navbar-brand:hover .brand-mark {
+  transform: rotate(-8deg) scale(1.05);
+}
+
+/* Search */
+
+.navbar-search {
+  border: 1px solid rgba(120, 105, 145, 0.08);
+  transition: all 0.25s ease;
+}
+
+.navbar-search:focus-within {
+  background: #ffffff;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px rgba(85, 156, 136, 0.12);
+}
+
+.navbar-search input::placeholder {
+  color: #9991a2;
+}
+
+/* Notification */
+
+.notification-btn {
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.notification-btn:hover {
+  transform: translateY(-2px);
+  background: var(--color-highlight);
+}
+
+/* Profile */
+
+.navbar-profile {
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.25s ease;
+}
+
+.navbar-profile:hover {
+  background: #ffffff;
+  border-color: rgba(120, 105, 145, 0.12);
+  box-shadow: var(--shadow-clay-sm);
+}
+
+/* Responsive */
+
+@media (max-width: 1024px) {
+  .navbar-search {
+    width: 280px;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    top: 12px;
+    padding: 12px 16px;
+  }
+
+  .navbar-search {
+    order: 3;
+    width: 100%;
+  }
+
+  .navbar-actions {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-user-info,
+  .navbar-profile > svg {
+    display: none;
+  }
+  .navbar-brand h2 {
+    font-size: 19px;
+  }
+
+  .navbar-actions {
+    gap: 8px;
+  }
+}
