@@ -112,7 +112,7 @@ function Dashboard() {
         (task) =>
           task.date && task.date >= today && task.status !== "Completed",
       )
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 5);
   }, [tasks, today]);
 
@@ -121,8 +121,7 @@ function Dashboard() {
   }, [tasks, today]);
 
   const overdueCount = tasks.filter(
-    (task) =>
-      task.date && task.date < today && task.status !== "Completed",
+    (task) => task.date && task.date < today && task.status !== "Completed",
   ).length;
 
   const firstName =
