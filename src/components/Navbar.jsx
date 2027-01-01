@@ -1,3 +1,4 @@
+// Navbar.jsx
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Bell, ChevronDown, LogOut, UserRound } from "lucide-react";
@@ -76,7 +77,11 @@ function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
           >
             <div className="navbar-avatar">
-              {displayName.charAt(0).toUpperCase()}
+              {currentUser?.photoURL ? (
+                <img src={currentUser.photoURL} alt="Profile" />
+              ) : (
+                displayName.charAt(0).toUpperCase()
+              )}
             </div>
 
             <ChevronDown
@@ -89,7 +94,11 @@ function Navbar() {
             <div className="navbar-dropdown">
               <div className="dropdown-user-info">
                 <div className="dropdown-avatar">
-                  {displayName.charAt(0).toUpperCase()}
+                  {currentUser?.photoURL ? (
+                    <img src={currentUser.photoURL} alt="Profile" />
+                  ) : (
+                    displayName.charAt(0).toUpperCase()
+                  )}
                 </div>
 
                 <div className="dropdown-user-details">

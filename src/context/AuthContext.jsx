@@ -1,6 +1,14 @@
+
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+
+import {
+  onAuthStateChanged,
+  signOut,
+  updateProfile,
+} from "firebase/auth";
+
 import { auth } from "../firebase/firebase";
+
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
@@ -18,10 +26,21 @@ export function AuthProvider({ children }) {
 
   const logout = () => signOut(auth);
 
+  const updateUserProfile = async (profileData) => {
+    if (!auth.currentUser) {
+      throw new Error("No authenticated user found.");
+    }
+
+    await updateProfile(auth.currentUser, profileData);
+
+    setCurrentUser({ ...auth.currentUser });
+  };
+
   const value = {
     currentUser,
     loading,
     logout,
+    updateUserProfile,
   };
 
   return (
