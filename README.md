@@ -94,13 +94,45 @@ npm run lint
 
 ## 📸 Screenshots
 
-Add application screenshots here:
+### Dashboard
 
-- Dashboard
-- Tasks
-- Calendar
-- Settings
-- Dark Mode
+**Light Mode**
+
+![Dashboard Light](./screenshots/Dashboard_light.jpeg)
+
+**Dark Mode**
+
+![Dashboard Dark](./screenshots/Dashboard_dark.jpeg)
+
+### Tasks
+
+**Light Mode**
+
+![Tasks Light](./screenshots/Tasks_light.jpeg)
+
+**Dark Mode**
+
+![Tasks Dark](./screenshots/Tasks_dark.jpeg)
+
+### Calendar
+
+**Light Mode**
+
+![Calendar Light](./screenshots/Calender_light.jpeg)
+
+**Dark Mode**
+
+![Calendar Dark](./screenshots/Calender_dark.jpeg)
+
+### Settings
+
+**Light Mode**
+
+![Settings Light](./screenshots/Settings_light.jpeg)
+
+**Dark Mode**
+
+![Settings Dark](./screenshots/Settings_dark.jpeg)
 
 ## 🔐 Environment & Security
 
