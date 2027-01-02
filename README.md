@@ -1,16 +1,120 @@
-# React + Vite
+# TaskFlow — Personal Task Management App
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern, responsive task management application built with React and Firebase. TaskFlow helps users organize daily tasks, manage priorities, track progress, and stay productive through a clean Claymorphism-inspired interface.
 
-Currently, two official plugins are available:
+## ✨ Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Authentication** — Secure user registration and login with Firebase Authentication.
+- **Dashboard** — Overview of tasks, productivity, and upcoming deadlines.
+- **Task Management** — Create, edit, delete, and manage personal tasks.
+- **Task Priorities** — Low, Medium, and High priority levels.
+- **Task Status** — Todo, In Progress, and Completed.
+- **Search & Filtering** — Search tasks and filter them by status.
+- **Calendar** — View tasks and their due dates.
+- **Profile Settings** — Update username and profile picture.
+- **Cloudinary Upload** — Upload and manage profile images.
+- **Dark Mode** — Switch between Light and Dark themes with saved preferences.
+- **Responsive Design** — Optimized for desktop, tablet, and mobile devices.
+- **Real-time Updates** — Firebase Firestore keeps task data synchronized.
 
-## React Compiler
+## 🛠️ Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Technology              | Purpose                       |
+| ----------------------- | ----------------------------- |
+| React                   | Frontend                      |
+| Vite                    | Development and build tool    |
+| React Router DOM        | Routing                       |
+| Firebase Authentication | User authentication           |
+| Cloud Firestore         | Database                      |
+| Cloudinary              | Profile image uploads         |
+| Lucide React            | Icons                         |
+| CSS                     | Styling and responsive design |
+| Git & GitHub            | Version control               |
+| Vercel                  | Deployment                    |
 
-## Expanding the ESLint configuration
+## 🚀 Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/HamidKhan-27/TaskFlow.git
+```
+
+### 2. Navigate to the project
+
+```bash
+cd TaskFlow
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root:
+
+```env
+VITE_FIREBASE_API_KEY=your_firebase_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
+VITE_FIREBASE_PROJECT_ID=your_firebase_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_firebase_messaging_sender_id
+VITE_FIREBASE_APP_ID=your_firebase_app_id
+
+VITE_CLOUDINARY_CLOUD_NAME=your_cloudinary_cloud_name
+VITE_CLOUDINARY_UPLOAD_PRESET=your_cloudinary_upload_preset
+```
+
+Replace the placeholder values with your own Firebase and Cloudinary configuration.
+
+### 5. Start development server
+
+```bash
+npm run dev
+```
+
+### 6. Build for production
+
+```bash
+npm run build
+```
+
+### 7. Run ESLint
+
+```bash
+npm run lint
+```
+
+## 🌐 Live Demo
+
+[TaskFlow — Live Application](https://task-flow-hamid.vercel.app/)
+
+## 📸 Screenshots
+
+Add application screenshots here:
+
+- Dashboard
+- Tasks
+- Calendar
+- Settings
+- Dark Mode
+
+## 🔐 Environment & Security
+
+- Keep `.env` out of version control.
+- Never expose private API secrets.
+- Configure Firebase Authentication authorized domains.
+- Use your own Firebase and Cloudinary credentials.
+
+## 👨‍💻 Author
+
+**Hamid Khan**
+
+- GitHub: [@HamidKhan-27](https://github.com/HamidKhan-27)
+
+## 📄 License
+
+This project is created for learning and portfolio purposes.
