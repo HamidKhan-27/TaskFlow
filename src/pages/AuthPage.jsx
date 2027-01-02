@@ -5,19 +5,15 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
-
 import { auth } from "../firebase/firebase";
 import { useAuth } from "../context/AuthContext";
-
 import "./AuthPage.css";
 
 function AuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
-
   const isRegister = location.pathname === "/register";
   const { currentUser } = useAuth();
-
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +26,6 @@ function AuthPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setError("");
     setLoading(true);
 
@@ -43,12 +38,11 @@ function AuthPage() {
         );
 
         await updateProfile(userCredential.user, {
-          displayName: name,
+          displayName: name.trim(),
         });
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-
       navigate("/", { replace: true });
     } catch (err) {
       const errorMessages = {
@@ -58,7 +52,6 @@ function AuthPage() {
         "auth/invalid-credential": "Invalid email or password.",
         "auth/network-request-failed": "Network error. Please try again.",
       };
-
       setError(
         errorMessages[err.code] || "Something went wrong. Please try again.",
       );
@@ -79,7 +72,6 @@ function AuthPage() {
 
         <div className="auth-heading">
           <h1>{isRegister ? "Create your account" : "Welcome back"}</h1>
-
           <p>
             {isRegister
               ? "Start organizing your work with TaskFlow."
@@ -125,7 +117,6 @@ function AuthPage() {
           </div>
 
           {error && <p className="auth-error">{error}</p>}
-
           <button type="submit" className="auth-submit-btn" disabled={loading}>
             {loading
               ? "Please wait..."

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-
 import {
   ChevronLeft,
   ChevronRight,
@@ -10,27 +9,20 @@ import {
   ListTodo,
   CalendarCheck,
 } from "lucide-react";
-
 import { useAuth } from "../context/AuthContext";
 import { subscribeToTasks } from "../services/taskService";
-
 import "./Calender.css";
 
-// ========================================
 // DATE HELPERS
-// ========================================
-
 const getDateKey = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 };
 
 const getDateFromKey = (dateKey) => {
   const [year, month, day] = dateKey.split("-").map(Number);
-
   return new Date(year, month - 1, day);
 };
 
@@ -43,122 +35,146 @@ const formatSelectedDate = (dateKey) => {
   });
 };
 
-// ========================================
-// CALENDAR COMPONENT
-// ========================================
+// TASK HELPERS
+const priorityOrder = {
+  High: 1,
+  Medium: 2,
+  Low: 3,
+};
 
+const getPriorityClass = (priority) => {
+  return (priority || "Medium").toLowerCase();
+};
+
+const getStatusClass = (status) => {
+  return (status || "Todo").toLowerCase().replace(" ", "-");
+};
+
+const getStatusIcon = (status) => {
+  if (status === "Completed") {
+    return <CheckCircle2 size={17} />;
+  }
+
+  if (status === "In Progress") {
+    return <Clock3 size={17} />;
+  }
+
+  return <Circle size={17} />;
+};
+
+// CALENDAR COMPONENT
 function Calender() {
   const { currentUser } = useAuth();
-
   const today = new Date();
-
+  const todayKey = getDateKey(today);
   const [currentMonth, setCurrentMonth] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1),
   );
 
-  const [selectedDate, setSelectedDate] = useState(getDateKey(today));
-
+  const [selectedDate, setSelectedDate] = useState(todayKey);
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
 
-  // ========================================
   // FIRESTORE SUBSCRIPTION
-  // ========================================
-
   useEffect(() => {
     if (!currentUser?.uid) return;
 
-    setTasksLoading(true);
-    setTasksError("");
-    setTasks([]);
+    let isActive = true;
 
     const unsubscribe = subscribeToTasks(
       currentUser.uid,
       (fetchedTasks) => {
+        if (!isActive) return;
+
         setTasks(fetchedTasks);
         setTasksLoading(false);
+        setTasksError("");
       },
       (error) => {
+        if (!isActive) return;
+
         console.error("Calendar tasks loading failed:", error);
         setTasksError("Unable to load calendar tasks. Please try again.");
         setTasksLoading(false);
       },
     );
 
-    return unsubscribe;
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, [currentUser?.uid]);
 
-  // ========================================
-  // CALENDAR DAYS
-  // ========================================
+  // TASKS GROUPED BY DATE
+  const tasksByDate = useMemo(() => {
+    return tasks.reduce((groups, task) => {
+      if (!task.date) return groups;
 
+      if (!groups[task.date]) {
+        groups[task.date] = [];
+      }
+
+      groups[task.date].push(task);
+      return groups;
+    }, {});
+  }, [tasks]);
+
+  // CALENDAR DAYS
   const calendarDays = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
-
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
 
     // Monday-first calendar
     const startingDay = (firstDay.getDay() + 6) % 7;
-
     const totalCells = Math.ceil((startingDay + lastDay.getDate()) / 7) * 7;
 
     return Array.from({ length: totalCells }, (_, index) => {
       const date = new Date(year, month, index - startingDay + 1);
+      const dateKey = getDateKey(date);
 
       return {
         date,
-        dateKey: getDateKey(date),
+        dateKey,
         isCurrentMonth: date.getMonth() === month,
-        isToday: getDateKey(date) === getDateKey(today),
+        isToday: dateKey === todayKey,
       };
     });
-  }, [currentMonth]);
+  }, [currentMonth, todayKey]);
 
-  // ========================================
   // TASKS FOR SELECTED DATE
-  // ========================================
-
   const selectedTasks = useMemo(() => {
-    return tasks
-      .filter((task) => task.date === selectedDate)
-      .sort((a, b) => {
-        const priorityOrder = {
-          High: 1,
-          Medium: 2,
-          Low: 3,
-        };
+    return [...(tasksByDate[selectedDate] || [])].sort((a, b) => {
+      return (
+        (priorityOrder[a.priority] || 4) - (priorityOrder[b.priority] || 4)
+      );
+    });
+  }, [tasksByDate, selectedDate]);
 
-        return (
-          (priorityOrder[a.priority] || 4) - (priorityOrder[b.priority] || 4)
-        );
-      });
-  }, [tasks, selectedDate]);
-
-  // ========================================
   // MONTH TASK SUMMARY
-  // ========================================
-
-  const monthTasks = useMemo(() => {
+  const monthSummary = useMemo(() => {
     const monthPrefix = `${currentMonth.getFullYear()}-${String(
       currentMonth.getMonth() + 1,
     ).padStart(2, "0")}`;
 
-    return tasks.filter((task) => task.date?.startsWith(monthPrefix));
+    const monthTasks = tasks.filter((task) =>
+      task.date?.startsWith(monthPrefix),
+    );
+
+    const completed = monthTasks.filter(
+      (task) => task.status === "Completed",
+    ).length;
+
+    return {
+      total: monthTasks.length,
+      completed,
+      pending: monthTasks.length - completed,
+    };
   }, [tasks, currentMonth]);
 
-  const completedCount = monthTasks.filter(
-    (task) => task.status === "Completed",
-  ).length;
-
-  const pendingCount = monthTasks.length - completedCount;
-
-  // ========================================
   // NAVIGATION
-  // ========================================
-
   const goToPreviousMonth = () => {
     setCurrentMonth(
       (previous) =>
@@ -180,38 +196,16 @@ function Calender() {
     setSelectedDate(getDateKey(now));
   };
 
-  // ========================================
-  // TASK STATUS ICON
-  // ========================================
-
-  const getStatusIcon = (status) => {
-    if (status === "Completed") {
-      return <CheckCircle2 size={17} />;
-    }
-
-    if (status === "In Progress") {
-      return <Clock3 size={17} />;
-    }
-
-    return <Circle size={17} />;
-  };
-
-  // ========================================
   // RENDER
-  // ========================================
-
   return (
     <div className="calendar-page">
       {/* PAGE HEADING */}
-
       <section className="calendar-heading">
         <div>
           <span className="calendar-eyebrow">PLAN YOUR TIME</span>
-
           <h1>
             My Calendar<span>.</span>
           </h1>
-
           <p>Stay organized and keep track of your upcoming deadlines.</p>
         </div>
 
@@ -221,7 +215,6 @@ function Calender() {
       </section>
 
       {/* MONTH OVERVIEW */}
-
       <section className="calendar-overview">
         <div className="calendar-overview-card calendar-overview-total">
           <div className="calendar-overview-icon">
@@ -230,7 +223,7 @@ function Calender() {
 
           <div>
             <span>Monthly tasks</span>
-            <h2>{monthTasks.length.toString().padStart(2, "0")}</h2>
+            <h2>{monthSummary.total.toString().padStart(2, "0")}</h2>
           </div>
         </div>
 
@@ -241,7 +234,7 @@ function Calender() {
 
           <div>
             <span>Remaining</span>
-            <h2>{pendingCount.toString().padStart(2, "0")}</h2>
+            <h2>{monthSummary.pending.toString().padStart(2, "0")}</h2>
           </div>
         </div>
 
@@ -252,21 +245,18 @@ function Calender() {
 
           <div>
             <span>Completed</span>
-            <h2>{completedCount.toString().padStart(2, "0")}</h2>
+            <h2>{monthSummary.completed.toString().padStart(2, "0")}</h2>
           </div>
         </div>
       </section>
 
       {/* CALENDAR CONTENT */}
-
       <section className="calendar-layout">
         {/* MONTHLY CALENDAR */}
-
         <div className="calendar-main-card">
           <div className="calendar-month-header">
             <div>
               <span className="calendar-section-label">YOUR SCHEDULE</span>
-
               <h2>
                 {currentMonth.toLocaleDateString("en-US", {
                   month: "long",
@@ -305,7 +295,6 @@ function Calender() {
           </div>
 
           {/* WEEKDAYS */}
-
           <div className="calendar-weekdays">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
               <div key={day}>{day}</div>
@@ -313,13 +302,9 @@ function Calender() {
           </div>
 
           {/* CALENDAR GRID */}
-
           <div className="calendar-grid">
             {calendarDays.map((day) => {
-              const dayTasks = tasks.filter(
-                (task) => task.date === day.dateKey,
-              );
-
+              const dayTasks = tasksByDate[day.dateKey] || [];
               const isSelected = selectedDate === day.dateKey;
 
               return (
@@ -344,9 +329,9 @@ function Calender() {
                       {dayTasks.slice(0, 3).map((task) => (
                         <span
                           key={task.id}
-                          className={`calendar-task-dot priority-dot-${(
-                            task.priority || "Medium"
-                          ).toLowerCase()}`}
+                          className={`calendar-task-dot priority-dot-${getPriorityClass(
+                            task.priority,
+                          )}`}
                         />
                       ))}
 
@@ -363,7 +348,6 @@ function Calender() {
           </div>
 
           {/* CALENDAR LEGEND */}
-
           <div className="calendar-legend">
             <span>
               <i className="legend-dot legend-high" />
@@ -383,7 +367,6 @@ function Calender() {
         </div>
 
         {/* SELECTED DATE TASKS */}
-
         <aside className="calendar-details-card">
           <div className="calendar-details-header">
             <div>
@@ -398,7 +381,9 @@ function Calender() {
 
           <div className="calendar-selected-date">
             <span>{formatSelectedDate(selectedDate)}</span>
+
             <h3>{selectedTasks.length.toString().padStart(2, "0")}</h3>
+
             <p>
               {selectedTasks.length === 1
                 ? "Task scheduled"
@@ -428,9 +413,9 @@ function Calender() {
                 {selectedTasks.map((task) => (
                   <article className="calendar-task-item" key={task.id}>
                     <div
-                      className={`calendar-task-status ${(task.status || "Todo")
-                        .toLowerCase()
-                        .replace(" ", "-")}`}
+                      className={`calendar-task-status ${getStatusClass(
+                        task.status,
+                      )}`}
                     >
                       {getStatusIcon(task.status)}
                     </div>
@@ -442,19 +427,17 @@ function Calender() {
 
                       <div className="calendar-task-badges">
                         <span
-                          className={`calendar-priority priority-${(
-                            task.priority || "Medium"
-                          ).toLowerCase()}`}
+                          className={`calendar-priority priority-${getPriorityClass(
+                            task.priority,
+                          )}`}
                         >
                           {task.priority || "Medium"}
                         </span>
 
                         <span
-                          className={`calendar-status status-${(
-                            task.status || "Todo"
-                          )
-                            .toLowerCase()
-                            .replace(" ", "-")}`}
+                          className={`calendar-status status-${getStatusClass(
+                            task.status,
+                          )}`}
                         >
                           {task.status || "Todo"}
                         </span>

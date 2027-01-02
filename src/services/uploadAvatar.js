@@ -5,13 +5,11 @@ export const uploadAvatar = async (file) => {
   if (!file) {
     throw new Error("Please select an image.");
   }
-
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
   if (!allowedTypes.includes(file.type)) {
     throw new Error("Only JPG, PNG and WebP images are allowed.");
   }
-
   const maxSize = 5 * 1024 * 1024;
 
   if (file.size > maxSize) {
@@ -33,12 +31,10 @@ export const uploadAvatar = async (file) => {
       body: formData,
     },
   );
-
   const data = await response.json();
 
   if (!response.ok) {
     throw new Error(data.error?.message || "Image upload failed.");
   }
-
   return data.secure_url;
 };
