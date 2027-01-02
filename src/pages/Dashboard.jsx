@@ -14,7 +14,6 @@ import {
   Sparkles,
   AlertCircle,
 } from "lucide-react";
-
 import { useAuth } from "../context/AuthContext";
 import { subscribeToTasks } from "../services/taskService";
 import "./Dashboard.css";
@@ -24,17 +23,13 @@ const getLocalDate = () => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 };
 
 const formatDate = (dateString) => {
   if (!dateString) return "No due date";
-
   const date = new Date(`${dateString}T00:00:00`);
-
   if (Number.isNaN(date.getTime())) return "Invalid date";
-
   return date.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -48,40 +43,42 @@ const getStatusClass = (status) => {
 function Dashboard() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const today = getLocalDate();
 
+  // Subscribe to real-time task updates
   useEffect(() => {
-    if (!currentUser?.uid) {
-      setTasks([]);
-      setLoading(false);
-      return;
-    }
+    if (!currentUser?.uid) return;
 
-    setLoading(true);
-    setError("");
+    let isActive = true;
 
     const unsubscribe = subscribeToTasks(
       currentUser.uid,
       (updatedTasks) => {
+        if (!isActive) return;
+
         setTasks(updatedTasks);
         setLoading(false);
         setError("");
       },
       (err) => {
+        if (!isActive) return;
+
         console.error("Dashboard task error:", err);
         setError("Unable to load your tasks. Please try again.");
         setLoading(false);
       },
     );
 
-    return unsubscribe;
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, [currentUser?.uid]);
 
+  // Calculate dashboard statistics
   const statistics = useMemo(() => {
     const total = tasks.length;
 
@@ -94,18 +91,16 @@ function Dashboard() {
     ).length;
 
     const pending = tasks.filter((task) => task.status === "Todo").length;
-
-    const completionRate = total ? Math.round((completed / total) * 100) : 0;
-
     return {
       total,
       completed,
       inProgress,
       pending,
-      completionRate,
+      completionRate: total ? Math.round((completed / total) * 100) : 0,
     };
   }, [tasks]);
 
+  // Upcoming deadlines
   const upcomingTasks = useMemo(() => {
     return tasks
       .filter(
@@ -116,19 +111,25 @@ function Dashboard() {
       .slice(0, 5);
   }, [tasks, today]);
 
+  // Today's tasks
   const todayTasks = useMemo(() => {
     return tasks.filter((task) => task.date === today).slice(0, 5);
   }, [tasks, today]);
 
-  const overdueCount = tasks.filter(
-    (task) => task.date && task.date < today && task.status !== "Completed",
-  ).length;
+  // Overdue tasks
+  const overdueCount = useMemo(() => {
+    return tasks.filter(
+      (task) => task.date && task.date < today && task.status !== "Completed",
+    ).length;
+  }, [tasks, today]);
 
+  // User's first name
   const firstName =
     currentUser?.displayName?.trim().split(" ")[0] ||
     currentUser?.email?.split("@")[0] ||
     "there";
 
+  // Statistics card configuration
   const statCards = [
     {
       title: "Total Tasks",
@@ -160,6 +161,7 @@ function Dashboard() {
     },
   ];
 
+  // Loading state
   if (loading) {
     return (
       <div className="dashboard-page">
@@ -180,17 +182,14 @@ function Dashboard() {
             <span className="welcome-label-dot" />
             YOUR PRODUCTIVITY SPACE
           </span>
-
           <h1>
             Welcome back,
             <span className="welcome-name"> {firstName}.</span>
           </h1>
-
           <p>
             Every small step counts. Stay focused, manage your priorities and
             make today productive.
           </p>
-
           <button
             className="create-task-btn"
             onClick={() => navigate("/tasks")}
@@ -205,6 +204,7 @@ function Dashboard() {
           <div className="welcome-decoration-circle">
             <TrendingUp size={58} strokeWidth={1.5} />
           </div>
+
           <Sparkles className="welcome-sparkle sparkle-one" size={24} />
           <Sparkles className="welcome-sparkle sparkle-two" size={17} />
         </div>
@@ -239,6 +239,7 @@ function Dashboard() {
                   <div className="stat-icon">
                     <Icon size={21} strokeWidth={2} />
                   </div>
+
                   <ArrowUpRight size={18} className="stat-arrow" />
                 </div>
 
@@ -251,6 +252,7 @@ function Dashboard() {
         </div>
       </section>
 
+      {/* Error Message */}
       {error && (
         <div className="dashboard-error">
           <AlertCircle size={19} />
@@ -260,7 +262,7 @@ function Dashboard() {
 
       {/* Dashboard Bento Grid */}
       <section className="dashboard-grid">
-        {/* Productivity */}
+        {/* Productivity Overview */}
         <div className="dashboard-card productivity-card">
           <div className="card-heading">
             <div>
@@ -314,6 +316,7 @@ function Dashboard() {
                   <i className="legend-completed" />
                   Completed ({statistics.completed})
                 </span>
+
                 <span>
                   <i className="legend-remaining" />
                   Remaining ({statistics.total - statistics.completed})
@@ -347,34 +350,44 @@ function Dashboard() {
 
           {upcomingTasks.length > 0 ? (
             <div className="deadline-list">
-              {upcomingTasks.map((task) => (
-                <div className="deadline-item" key={task.id}>
-                  <div className="deadline-date">
-                    <span>{formatDate(task.date).split(" ")[0]}</span>
-                    <strong>{formatDate(task.date).split(" ")[1]}</strong>
-                  </div>
+              {upcomingTasks.map((task) => {
+                const [month, day] = formatDate(task.date).split(" ");
 
-                  <div className="deadline-info">
-                    <h4>{task.title}</h4>
+                return (
+                  <div className="deadline-item" key={task.id}>
+                    <div className="deadline-date">
+                      <span>{month}</span>
+                      <strong>{day}</strong>
+                    </div>
+
+                    <div className="deadline-info">
+                      <h4>{task.title}</h4>
+
+                      <span
+                        className={`task-status status-${getStatusClass(
+                          task.status,
+                        )}`}
+                      >
+                        {task.status || "Todo"}
+                      </span>
+                    </div>
+
                     <span
-                      className={`task-status status-${getStatusClass(task.status)}`}
-                    >
-                      {task.status || "Todo"}
-                    </span>
+                      className={`priority-dot priority-${(
+                        task.priority || "low"
+                      ).toLowerCase()}`}
+                      title={`${task.priority || "Low"} priority`}
+                    />
                   </div>
-
-                  <span
-                    className={`priority-dot priority-${(task.priority || "low").toLowerCase()}`}
-                    title={`${task.priority || "Low"} priority`}
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="empty-state">
               <div className="empty-state-icon">
                 <CalendarDays size={27} />
               </div>
+
               <h4>All clear ahead!</h4>
               <p>No upcoming deadlines. Enjoy your breathing room.</p>
             </div>
@@ -424,11 +437,14 @@ function Dashboard() {
                     >
                       {task.title}
                     </h4>
+
                     <span>{task.priority || "Low"} priority</span>
                   </div>
 
                   <span
-                    className={`task-status status-${getStatusClass(task.status)}`}
+                    className={`task-status status-${getStatusClass(
+                      task.status,
+                    )}`}
                   >
                     {task.status || "Todo"}
                   </span>
@@ -440,6 +456,7 @@ function Dashboard() {
               <div className="empty-state-icon">
                 <Target size={27} />
               </div>
+
               <h4>No tasks scheduled for today</h4>
               <p>Add a due date to a task to see it here.</p>
             </div>

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-
 import {
   Plus,
   Search,
@@ -13,20 +12,17 @@ import {
   Pencil,
   Trash2,
 } from "lucide-react";
-
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
 import {
   subscribeToTasks,
   addTask,
   updateTask,
   deleteTask,
 } from "../services/taskService";
-
 import "./Tasks.css";
 
 const filters = ["All Tasks", "Todo", "In Progress", "Completed"];
-
 const emptyForm = {
   title: "",
   description: "",
@@ -41,19 +37,12 @@ function formatDate(date) {
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
   const selectedDate = new Date(`${date}T00:00:00`);
-
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
 
-  if (selectedDate.getTime() === today.getTime()) {
-    return "Today";
-  }
-
-  if (selectedDate.getTime() === tomorrow.getTime()) {
-    return "Tomorrow";
-  }
+  if (selectedDate.getTime() === today.getTime()) return "Today";
+  if (selectedDate.getTime() === tomorrow.getTime()) return "Tomorrow";
 
   return selectedDate.toLocaleDateString("en-US", {
     month: "short",
@@ -61,68 +50,84 @@ function formatDate(date) {
   });
 }
 
+function getStatusIcon(status) {
+  switch (status) {
+    case "Completed":
+      return <CheckCircle2 size={17} />;
+
+    case "In Progress":
+      return <Clock3 size={17} />;
+
+    default:
+      return <Circle size={17} />;
+  }
+}
+
+function getStatusClass(status) {
+  return (status || "Todo").toLowerCase().replace(" ", "-");
+}
+
 function Tasks() {
   const { currentUser } = useAuth();
-
-  // Task states
+  const [searchParams, setSearchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
-
-  // Filter and search states
   const [activeFilter, setActiveFilter] = useState("All Tasks");
-  const [search, setSearch] = useState("");
-
-  // Modal states
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
   const [editingTaskId, setEditingTaskId] = useState(null);
-
-  // Action menu state
   const [openMenuId, setOpenMenuId] = useState(null);
-
-  // Saving state
   const [isSaving, setIsSaving] = useState(false);
 
-  // ========================================
-  // FIRESTORE REAL-TIME TASK SUBSCRIPTION
-  // ========================================
-
+  // Firebase real-time subscription
   useEffect(() => {
     if (!currentUser?.uid) return;
 
-    setTasksLoading(true);
-    setTasksError("");
-    setTasks([]);
+    let isActive = true;
 
     const unsubscribe = subscribeToTasks(
       currentUser.uid,
       (fetchedTasks) => {
+        if (!isActive) return;
+
         setTasks(fetchedTasks);
         setTasksLoading(false);
+        setTasksError("");
       },
       (error) => {
+        if (!isActive) return;
+
         console.error("Tasks loading failed:", error);
-
         setTasksError("Unable to load tasks. Please try again.");
-
         setTasksLoading(false);
       },
     );
 
-    return unsubscribe;
+    return () => {
+      isActive = false;
+      unsubscribe();
+    };
   }, [currentUser?.uid]);
 
-  // ========================================
-  // FILTERED TASKS
-  // ========================================
+  // Task overview statistics
+  const taskStats = useMemo(
+    () => ({
+      total: tasks.length,
+      inProgress: tasks.filter((task) => task.status === "In Progress").length,
+      completed: tasks.filter((task) => task.status === "Completed").length,
+    }),
+    [tasks],
+  );
 
+  // Search and filter tasks
   const filteredTasks = useMemo(() => {
+    const searchTerm = search.trim().toLowerCase();
+
     return tasks.filter((task) => {
       const matchesStatus =
         activeFilter === "All Tasks" || task.status === activeFilter;
-
-      const searchTerm = search.toLowerCase();
 
       const matchesSearch =
         (task.title || "").toLowerCase().includes(searchTerm) ||
@@ -132,28 +137,26 @@ function Tasks() {
     });
   }, [tasks, activeFilter, search]);
 
-  // ========================================
-  // FORM HANDLER
-  // ========================================
-
+  // Form input handler
   const handleInputChange = (event) => {
     const { name, value } = event.target;
-
     setFormData((previous) => ({
       ...previous,
       [name]: value,
     }));
   };
 
-  // ========================================
-  // ADD / EDIT TASK
-  // ========================================
+  // Open create modal
+  const openCreateModal = () => {
+    setFormData({ ...emptyForm });
+    setEditingTaskId(null);
+    setIsModalOpen(true);
+  };
 
+  // Add or update task
   const handleSubmitTask = async (event) => {
     event.preventDefault();
-
     if (isSaving || !currentUser?.uid) return;
-
     setIsSaving(true);
 
     try {
@@ -163,25 +166,21 @@ function Tasks() {
         await addTask(currentUser.uid, formData);
       }
 
-      setFormData(emptyForm);
+      setFormData({ ...emptyForm });
       setEditingTaskId(null);
       setIsModalOpen(false);
-
       setActiveFilter("All Tasks");
       setSearch("");
+      setSearchParams({}, { replace: true });
     } catch (error) {
       console.error("Task saving failed:", error);
-
       window.alert("Unable to save task. Please try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
-  // ========================================
-  // EDIT TASK
-  // ========================================
-
+  // Edit task
   const handleEditTask = (task) => {
     setFormData({
       title: task.title || "",
@@ -197,15 +196,11 @@ function Tasks() {
     setOpenMenuId(null);
   };
 
-  // ========================================
-  // DELETE TASK
-  // ========================================
-
+  // Delete task
   const handleDeleteTask = async (taskId) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this task?",
     );
-
     if (!confirmed || !currentUser?.uid) return;
 
     try {
@@ -213,55 +208,28 @@ function Tasks() {
       setOpenMenuId(null);
     } catch (error) {
       console.error("Task deletion failed:", error);
-
       window.alert("Unable to delete task. Please try again.");
     }
   };
 
-  // ========================================
-  // CLOSE MODAL
-  // ========================================
-
+  // Close modal
   const closeModal = () => {
     if (isSaving) return;
 
     setIsModalOpen(false);
-    setFormData(emptyForm);
+    setFormData({ ...emptyForm });
     setEditingTaskId(null);
   };
 
-  // ========================================
-  // STATUS ICON
-  // ========================================
-
-  const getStatusIcon = (status) => {
-    if (status === "Completed") {
-      return <CheckCircle2 size={17} />;
-    }
-
-    if (status === "In Progress") {
-      return <Clock3 size={17} />;
-    }
-
-    return <Circle size={17} />;
-  };
-
-  // ========================================
-  // RENDER
-  // ========================================
-
   return (
     <div className="tasks-page">
-      {/* PAGE HEADING */}
-
+      {/* Page heading */}
       <section className="tasks-heading">
         <div>
           <span className="tasks-eyebrow">YOUR WORKSPACE</span>
-
           <h1>
             My Tasks<span>.</span>
           </h1>
-
           <p>Organize your priorities and keep moving forward.</p>
         </div>
 
@@ -270,8 +238,7 @@ function Tasks() {
         </div>
       </section>
 
-      {/* TASK OVERVIEW */}
-
+      {/* Task overview */}
       <section className="tasks-overview">
         <div className="task-overview-card overview-total">
           <div className="overview-icon">
@@ -280,8 +247,7 @@ function Tasks() {
 
           <div>
             <span>Total tasks</span>
-
-            <h2>{tasks.length.toString().padStart(2, "0")}</h2>
+            <h2>{String(taskStats.total).padStart(2, "0")}</h2>
           </div>
         </div>
 
@@ -292,13 +258,7 @@ function Tasks() {
 
           <div>
             <span>In progress</span>
-
-            <h2>
-              {tasks
-                .filter((task) => task.status === "In Progress")
-                .length.toString()
-                .padStart(2, "0")}
-            </h2>
+            <h2>{String(taskStats.inProgress).padStart(2, "0")}</h2>
           </div>
         </div>
 
@@ -309,19 +269,12 @@ function Tasks() {
 
           <div>
             <span>Completed</span>
-
-            <h2>
-              {tasks
-                .filter((task) => task.status === "Completed")
-                .length.toString()
-                .padStart(2, "0")}
-            </h2>
+            <h2>{String(taskStats.completed).padStart(2, "0")}</h2>
           </div>
         </div>
       </section>
 
-      {/* TASK BOARD */}
-
+      {/* Task board */}
       <section className="tasks-board">
         <div className="tasks-board-header">
           <div>
@@ -331,10 +284,10 @@ function Tasks() {
 
           <div className="tasks-header-actions">
             <span className="tasks-count">{filteredTasks.length} tasks</span>
-
             <button
+              type="button"
               className="add-task-btn"
-              onClick={() => setIsModalOpen(true)}
+              onClick={openCreateModal}
               disabled={tasksLoading}
             >
               <Plus size={17} />
@@ -343,23 +296,29 @@ function Tasks() {
           </div>
         </div>
 
-        {/* SEARCH AND FILTERS */}
-
+        {/* Search and filters */}
         <div className="tasks-toolbar">
           <div className="tasks-search">
             <Search size={18} />
-
             <input
               type="text"
               placeholder="Search tasks..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+
+                setSearch(value);
+                setSearchParams(value ? { search: value } : {}, {
+                  replace: true,
+                });
+              }}
             />
           </div>
 
           <div className="tasks-filters">
             {filters.map((filter) => (
               <button
+                type="button"
                 key={filter}
                 className={`task-filter ${
                   activeFilter === filter ? "active" : ""
@@ -372,8 +331,7 @@ function Tasks() {
           </div>
         </div>
 
-        {/* TASK LIST */}
-
+        {/* Task list */}
         <div className="tasks-list">
           {tasksLoading ? (
             <div className="tasks-empty">
@@ -387,89 +345,83 @@ function Tasks() {
               <p>{tasksError}</p>
             </div>
           ) : filteredTasks.length > 0 ? (
-            filteredTasks.map((task) => (
-              <article className="task-item" key={task.id}>
-                {/* STATUS ICON */}
+            filteredTasks.map((task) => {
+              const status = task.status || "Todo";
+              const priority = task.priority || "Medium";
 
-                <div
-                  className={`task-status-icon ${(task.status || "Todo")
-                    .toLowerCase()
-                    .replace(" ", "-")}`}
-                >
-                  {getStatusIcon(task.status)}
-                </div>
-
-                {/* TASK DETAILS */}
-
-                <div className="task-main">
-                  <div className="task-title-row">
-                    <h3>{task.title}</h3>
-
-                    <span
-                      className={`task-priority priority-${(
-                        task.priority || "Medium"
-                      ).toLowerCase()}`}
-                    >
-                      <span />
-                      {task.priority}
-                    </span>
+              return (
+                <article className="task-item" key={task.id}>
+                  <div className={`task-status-icon ${getStatusClass(status)}`}>
+                    {getStatusIcon(status)}
                   </div>
 
-                  <p className="task-description">{task.description}</p>
-
-                  <div className="task-meta">
-                    <span className="task-category">{task.category}</span>
-
-                    <span className="task-due-date">
-                      <CalendarDays size={14} />
-                      {formatDate(task.date)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* STATUS BADGE */}
-
-                <div
-                  className={`task-status status-${(task.status || "Todo")
-                    .toLowerCase()
-                    .replace(" ", "-")}`}
-                >
-                  {task.status}
-                </div>
-
-                {/* ACTION MENU */}
-
-                <div className="task-actions">
-                  <button
-                    className="task-more"
-                    aria-label={`More options for ${task.title}`}
-                    aria-expanded={openMenuId === task.id}
-                    onClick={() =>
-                      setOpenMenuId(openMenuId === task.id ? null : task.id)
-                    }
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
-
-                  {openMenuId === task.id && (
-                    <div className="task-action-menu">
-                      <button onClick={() => handleEditTask(task)}>
-                        <Pencil size={15} />
-                        Edit task
-                      </button>
-
-                      <button
-                        className="delete-task-option"
-                        onClick={() => handleDeleteTask(task.id)}
+                  <div className="task-main">
+                    <div className="task-title-row">
+                      <h3>{task.title}</h3>
+                      <span
+                        className={`task-priority priority-${priority.toLowerCase()}`}
                       >
-                        <Trash2 size={15} />
-                        Delete task
-                      </button>
+                        <span />
+                        {priority}
+                      </span>
                     </div>
-                  )}
-                </div>
-              </article>
-            ))
+
+                    <p className="task-description">{task.description}</p>
+
+                    <div className="task-meta">
+                      <span className="task-category">
+                        {task.category || "Personal"}
+                      </span>
+                      <span className="task-due-date">
+                        <CalendarDays size={14} />
+                        {formatDate(task.date)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`task-status status-${getStatusClass(status)}`}
+                  >
+                    {status}
+                  </div>
+
+                  <div className="task-actions">
+                    <button
+                      type="button"
+                      className="task-more"
+                      aria-label={`More options for ${task.title}`}
+                      aria-expanded={openMenuId === task.id}
+                      onClick={() =>
+                        setOpenMenuId(openMenuId === task.id ? null : task.id)
+                      }
+                    >
+                      <MoreHorizontal size={20} />
+                    </button>
+
+                    {openMenuId === task.id && (
+                      <div className="task-action-menu">
+                        <button
+                          type="button"
+                          onClick={() => handleEditTask(task)}
+                        >
+                          <Pencil size={15} />
+                          Edit task
+                        </button>
+
+                        <button
+                          type="button"
+                          className="delete-task-option"
+                          onClick={() => handleDeleteTask(task.id)}
+                        >
+                          <Trash2 size={15} />
+                          Delete task
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })
           ) : (
             <div className="tasks-empty">
               <div>
@@ -488,24 +440,22 @@ function Tasks() {
         </div>
       </section>
 
-      {/* CREATE / EDIT MODAL */}
-
+      {/* Create / edit modal */}
       {isModalOpen && (
         <div className="task-modal-overlay" onClick={closeModal}>
           <div
             className="task-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="task-modal-title"
             onClick={(event) => event.stopPropagation()}
           >
-            {/* MODAL HEADER */}
-
             <div className="task-modal-header">
               <div>
                 <span className="tasks-eyebrow">TASK MANAGEMENT</span>
-
-                <h2>
+                <h2 id="task-modal-title">
                   {editingTaskId !== null ? "Edit Task" : "Create New Task"}
                 </h2>
-
                 <p>
                   {editingTaskId !== null
                     ? "Update your task information."
@@ -524,12 +474,9 @@ function Tasks() {
               </button>
             </div>
 
-            {/* TASK FORM */}
-
             <form onSubmit={handleSubmitTask} className="task-form">
               <div className="task-form-group">
                 <label htmlFor="task-title">Task title *</label>
-
                 <input
                   id="task-title"
                   name="title"
@@ -544,7 +491,6 @@ function Tasks() {
 
               <div className="task-form-group">
                 <label htmlFor="task-description">Description</label>
-
                 <textarea
                   id="task-description"
                   name="description"
@@ -556,12 +502,9 @@ function Tasks() {
                 />
               </div>
 
-              {/* CATEGORY AND PRIORITY */}
-
               <div className="task-form-row">
                 <div className="task-form-group">
                   <label htmlFor="task-category">Category</label>
-
                   <select
                     id="task-category"
                     name="category"
@@ -579,7 +522,6 @@ function Tasks() {
 
                 <div className="task-form-group">
                   <label htmlFor="task-priority">Priority</label>
-
                   <select
                     id="task-priority"
                     name="priority"
@@ -593,12 +535,9 @@ function Tasks() {
                 </div>
               </div>
 
-              {/* STATUS AND DUE DATE */}
-
               <div className="task-form-row">
                 <div className="task-form-group">
                   <label htmlFor="task-status">Status</label>
-
                   <select
                     id="task-status"
                     name="status"
@@ -613,7 +552,6 @@ function Tasks() {
 
                 <div className="task-form-group">
                   <label htmlFor="task-date">Due date</label>
-
                   <input
                     id="task-date"
                     name="date"
@@ -623,8 +561,6 @@ function Tasks() {
                   />
                 </div>
               </div>
-
-              {/* FORM ACTIONS */}
 
               <div className="task-form-actions">
                 <button

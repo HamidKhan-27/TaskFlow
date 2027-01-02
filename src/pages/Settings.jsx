@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   UserRound,
@@ -7,52 +7,62 @@ import {
   ShieldCheck,
   Save,
   LoaderCircle,
+  Sun,
+  Moon,
+  Palette,
 } from "lucide-react";
-
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 import { uploadAvatar } from "../services/uploadAvatar";
-
 import "./Settings.css";
 
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+// SETTINGS COMPONENT
 function Settings() {
   const { currentUser, updateUserProfile } = useAuth();
-
+  const { theme, setTheme } = useTheme();
   const fileInputRef = useRef(null);
-
   const [displayName, setDisplayName] = useState(
     currentUser?.displayName || "",
   );
   const [photoURL, setPhotoURL] = useState(currentUser?.photoURL || "");
   const [selectedFile, setSelectedFile] = useState(null);
-
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  // PREVIEW URL CLEANUP
+  useEffect(() => {
+    if (!photoURL.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(photoURL);
+  }, [photoURL]);
+
+  // IMAGE SELECTION
   const handleImageChange = (event) => {
     const file = event.target.files?.[0];
-
     if (!file) return;
 
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(file.type)) {
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       setError("Only JPG, PNG and WebP images are allowed.");
+      event.target.value = "";
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > MAX_IMAGE_SIZE) {
       setError("Image size must be less than 5MB.");
+      event.target.value = "";
       return;
     }
 
     setError("");
     setSuccess("");
     setSelectedFile(file);
-
     setPhotoURL(URL.createObjectURL(file));
   };
 
+  // SAVE PROFILE
   const handleSave = async (event) => {
     event.preventDefault();
 
@@ -65,7 +75,6 @@ function Settings() {
       setLoading(true);
       setError("");
       setSuccess("");
-
       let updatedPhotoURL = currentUser?.photoURL || "";
 
       if (selectedFile) {
@@ -87,10 +96,10 @@ function Settings() {
     }
   };
 
+  // ACCOUNT INFORMATION
+  const providerId = currentUser?.providerData?.[0]?.providerId;
   const provider =
-    currentUser?.providerData?.[0]?.providerId === "password"
-      ? "Email & Password"
-      : currentUser?.providerData?.[0]?.providerId || "Unknown";
+    providerId === "password" ? "Email & Password" : providerId || "Unknown";
 
   const createdAt = currentUser?.metadata?.creationTime
     ? new Date(currentUser.metadata.creationTime).toLocaleDateString("en-US", {
@@ -100,8 +109,10 @@ function Settings() {
       })
     : "Not available";
 
+  // RENDER
   return (
     <section className="settings-page">
+      {/* PAGE HEADING */}
       <div className="settings-header">
         <div>
           <span className="settings-eyebrow">PREFERENCES</span>
@@ -111,6 +122,7 @@ function Settings() {
       </div>
 
       <form className="settings-content" onSubmit={handleSave}>
+        {/* PROFILE INFORMATION */}
         <div className="settings-card profile-card">
           <div className="settings-card-header">
             <div className="settings-icon">
@@ -123,6 +135,7 @@ function Settings() {
             </div>
           </div>
 
+          {/* PROFILE PHOTO */}
           <div className="profile-photo-section">
             <div className="profile-photo-wrapper">
               {photoURL ? (
@@ -167,9 +180,9 @@ function Settings() {
 
           <div className="settings-divider" />
 
+          {/* FULL NAME */}
           <div className="settings-field">
             <label htmlFor="displayName">Full Name</label>
-
             <div className="settings-input-wrapper">
               <UserRound size={18} />
               <input
@@ -183,9 +196,11 @@ function Settings() {
             </div>
           </div>
 
+          {/* FEEDBACK */}
           {error && <p className="settings-message error">{error}</p>}
           {success && <p className="settings-message success">{success}</p>}
 
+          {/* SAVE BUTTON */}
           <div className="settings-actions">
             <button
               type="submit"
@@ -207,49 +222,102 @@ function Settings() {
           </div>
         </div>
 
-        <div className="settings-card account-card">
-          <div className="settings-card-header">
-            <div className="settings-icon">
-              <ShieldCheck size={20} />
+        {/* RIGHT COLUMN */}
+
+        <div className="settings-side-column">
+          {/* APPEARANCE */}
+          <div className="settings-card appearance-card">
+            <div className="settings-card-header">
+              <div className="settings-icon">
+                <Palette size={20} />
+              </div>
+
+              <div>
+                <h2>Appearance</h2>
+                <p>Choose how TaskFlow looks on your device.</p>
+              </div>
             </div>
 
-            <div>
-              <h2>Account Information</h2>
-              <p>Your account details and security information.</p>
+            <div className="theme-options">
+              <button
+                type="button"
+                className={`theme-option ${theme === "light" ? "active" : ""}`}
+                onClick={() => setTheme("light")}
+                aria-pressed={theme === "light"}
+              >
+                <Sun size={20} />
+
+                <span>
+                  <strong>Light Mode</strong>
+                  <small>Soft and bright appearance</small>
+                </span>
+
+                {theme === "light" && <span className="theme-check">✓</span>}
+              </button>
+
+              <button
+                type="button"
+                className={`theme-option ${theme === "dark" ? "active" : ""}`}
+                onClick={() => setTheme("dark")}
+                aria-pressed={theme === "dark"}
+              >
+                <Moon size={20} />
+
+                <span>
+                  <strong>Dark Mode</strong>
+                  <small>Comfortable dark appearance</small>
+                </span>
+
+                {theme === "dark" && <span className="theme-check">✓</span>}
+              </button>
             </div>
           </div>
 
-          <div className="account-info-list">
-            <div className="account-info-item">
-              <div className="account-info-icon">
-                <Mail size={18} />
+          {/* ACCOUNT INFORMATION */}
+          <div className="settings-card account-card">
+            <div className="settings-card-header">
+              <div className="settings-icon">
+                <ShieldCheck size={20} />
               </div>
 
               <div>
-                <span>Email Address</span>
-                <strong>{currentUser?.email || "Not available"}</strong>
+                <h2>Account Information</h2>
+                <p>Your account details and security information.</p>
               </div>
             </div>
 
-            <div className="account-info-item">
-              <div className="account-info-icon">
-                <ShieldCheck size={18} />
+            <div className="account-info-list">
+              <div className="account-info-item">
+                <div className="account-info-icon">
+                  <Mail size={18} />
+                </div>
+
+                <div>
+                  <span>Email Address</span>
+                  <strong>{currentUser?.email || "Not available"}</strong>
+                </div>
               </div>
 
-              <div>
-                <span>Sign-in Method</span>
-                <strong>{provider}</strong>
-              </div>
-            </div>
+              <div className="account-info-item">
+                <div className="account-info-icon">
+                  <ShieldCheck size={18} />
+                </div>
 
-            <div className="account-info-item">
-              <div className="account-info-icon">
-                <CalendarDays size={18} />
+                <div>
+                  <span>Sign-in Method</span>
+                  <strong>{provider}</strong>
+                </div>
               </div>
 
-              <div>
-                <span>Account Created</span>
-                <strong>{createdAt}</strong>
+              <div className="account-info-item">
+                <div className="account-info-icon">
+                  <CalendarDays size={18} />
+                </div>
+
+                <div>
+                  <span>Account Created</span>
+                  <strong>{createdAt}</strong>
+                </div>
               </div>
             </div>
           </div>

@@ -7,7 +7,6 @@ import {
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
-
 import { db } from "../firebase/firebase";
 
 // Get user's task collection

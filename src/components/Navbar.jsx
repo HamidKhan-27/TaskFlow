@@ -1,19 +1,27 @@
-// Navbar.jsx
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown, LogOut, UserRound } from "lucide-react";
-
+import { useNavigate, useLocation } from "react-router-dom";
+import { Search, ChevronDown, LogOut, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "./Navbar.css";
 
 function Navbar() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const urlSearch =
+    location.pathname === "/tasks"
+      ? new URLSearchParams(location.search).get("search") || ""
+      : "";
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(urlSearch);
   const profileRef = useRef(null);
 
-  // Close dropdown when clicking outside
+  // SYNC SEARCH WHEN URL CHANGES
+  const searchKey = `${location.pathname}${location.search}`;
+
+  // CLOSE PROFILE DROPDOWN
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
@@ -36,9 +44,26 @@ function Navbar() {
     };
   }, []);
 
+  // USER INFORMATION
   const displayName = currentUser?.displayName || "User";
   const email = currentUser?.email || "";
 
+  // NAVBAR SEARCH
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+
+    const query = searchQuery.trim();
+
+    navigate(query ? `/tasks?search=${encodeURIComponent(query)}` : "/tasks");
+  };
+
+  // PROFILE SETTINGS
+  const handleSettings = () => {
+    setMenuOpen(false);
+    navigate("/settings");
+  };
+
+  // LOGOUT
   const handleLogout = async () => {
     try {
       await logout();
@@ -48,8 +73,16 @@ function Navbar() {
     }
   };
 
+  // PROFILE AVATAR
+  const avatarContent = currentUser?.photoURL ? (
+    <img src={currentUser.photoURL} alt="" />
+  ) : (
+    displayName.charAt(0).toUpperCase()
+  );
+
   return (
     <nav className="navbar">
+      {/* BRAND */}
       <div className="navbar-brand">
         <span className="brand-mark">T</span>
         <h2>
@@ -57,72 +90,64 @@ function Navbar() {
         </h2>
       </div>
 
-      <div className="navbar-search">
-        <Search size={18} />
-        <input type="text" placeholder="Search your tasks..." />
+      {/* SEARCH */}
+      <form className="navbar-search" onSubmit={handleSearchSubmit}>
+        <Search size={18} strokeWidth={2} />
+        <input
+          key={searchKey}
+          type="text"
+          placeholder="Search your tasks..."
+          aria-label="Search your tasks"
+          defaultValue={urlSearch}
+          onChange={(event) => setSearchQuery(event.target.value)}
+        />
         <span className="search-shortcut">⌘ K</span>
-      </div>
+      </form>
 
+      {/* PROFILE */}
       <div className="navbar-actions">
-        <button className="notification-btn">
-          <Bell size={20} />
-          <span className="notification-dot" />
-        </button>
-
         <div className="navbar-profile-wrapper" ref={profileRef}>
           <button
+            type="button"
             className="navbar-profile"
             aria-label="Open profile menu"
             aria-expanded={menuOpen}
+            aria-haspopup="true"
             onClick={() => setMenuOpen((prev) => !prev)}
           >
-            <div className="navbar-avatar">
-              {currentUser?.photoURL ? (
-                <img src={currentUser.photoURL} alt="Profile" />
-              ) : (
-                displayName.charAt(0).toUpperCase()
-              )}
-            </div>
-
+            <div className="navbar-avatar">{avatarContent}</div>
             <ChevronDown
               size={18}
               className={menuOpen ? "profile-chevron open" : "profile-chevron"}
             />
           </button>
 
+          {/* PROFILE DROPDOWN */}
           {menuOpen && (
             <div className="navbar-dropdown">
               <div className="dropdown-user-info">
-                <div className="dropdown-avatar">
-                  {currentUser?.photoURL ? (
-                    <img src={currentUser.photoURL} alt="Profile" />
-                  ) : (
-                    displayName.charAt(0).toUpperCase()
-                  )}
-                </div>
-
+                <div className="dropdown-avatar">{avatarContent}</div>
                 <div className="dropdown-user-details">
-                  <strong>{displayName}</strong>
-                  <span>{email}</span>
+                  <strong title={displayName}>{displayName}</strong>
+                  <span title={email}>{email}</span>
                   <small>Personal Account</small>
                 </div>
               </div>
 
               <div className="dropdown-divider" />
 
-              <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigate("/settings");
-                }}
-              >
-                <UserRound size={16} />
-                Settings
+              <button type="button" onClick={handleSettings}>
+                <UserRound size={17} />
+                <span>Settings</span>
               </button>
 
-              <button className="dropdown-logout" onClick={handleLogout}>
-                <LogOut size={16} />
-                Logout
+              <button
+                type="button"
+                className="dropdown-logout"
+                onClick={handleLogout}
+              >
+                <LogOut size={17} />
+                <span>Logout</span>
               </button>
             </div>
           )}

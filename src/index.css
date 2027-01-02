@@ -1,27 +1,49 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+/* LIGHT THEME / DESIGN TOKENS */
 :root {
-  /* primary colors */
+  color-scheme: light;
+
+  /* Colors */
   --color-background: #faf7f2;
   --color-surface: #eae2f8;
   --color-primary: #f5d9ca;
   --color-secondary: #cdbceb;
   --color-highlight: #f6e8ae;
 
-  /* Additional Claymorphism Colors */
+  /* Additional colors */
   --color-mint: #b9e8d5;
   --color-accent: #559c88;
   --color-sky: #b9ddf0;
   --color-pink: #f0c5ce;
   --color-card-yellow: #f4dfa4;
 
-  /* text colors */
+  /* Text */
   --color-text: #393344;
   --color-text-muted: #81798b;
   --color-white: #ffffff;
 
-  /* typoraphy system */
-  --font-primary: "Inter", sans-serif;
+  /* Supporting surfaces */
+  --color-input: #faf8fc;
+  --color-border: #e7e0ed;
 
+  /* Shadows */
+  --shadow-clay-sm:
+    5px 5px 12px rgba(57, 51, 68, 0.07), -5px -5px 12px rgba(255, 255, 255, 0.9);
+  --shadow-clay-md:
+    8px 8px 20px rgba(57, 51, 68, 0.09), -8px -8px 20px rgba(255, 255, 255, 0.9);
+  --shadow-clay-lg:
+    12px 12px 28px rgba(57, 51, 68, 0.11),
+    -12px -12px 28px rgba(255, 255, 255, 0.95);
+  --shadow-clay-inset:
+    inset 4px 4px 10px rgba(57, 51, 68, 0.07),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.85);
+  --shadow-soft: 5px 5px 14px rgba(57, 51, 68, 0.07);
+
+  /* Typography */
+  --font-primary: "Inter", sans-serif;
+  --font-heading: "Manrope", sans-serif;
   --font-xs: 12px;
   --font-sm: 14px;
   --font-base: 16px;
@@ -37,34 +59,14 @@
   --font-bold: 700;
   --font-extrabold: 800;
 
-  /* typography */
-  font-family: var(--font-primary);
-  color: var(--color-text);
-  background: var(--color-background);
-
-  /* claymorphism shadow system */
-  --shadow-clay-sm:
-    5px 5px 12px rgba(57, 51, 68, 0.07), -5px -5px 12px rgba(255, 255, 255, 0.9);
-
-  --shadow-clay-md:
-    8px 8px 20px rgba(57, 51, 68, 0.09), -8px -8px 20px rgba(255, 255, 255, 0.9);
-
-  --shadow-clay-lg:
-    12px 12px 28px rgba(57, 51, 69, 0.11),
-    -12px -12px 28px rgba(255, 255, 255, 0.95);
-
-  --shadow-clay-inset:
-    inset 4px 4px 10px rgba(57, 51, 68, 0.07),
-    inset -4px -4px 10px rgba(255, 255, 255, 0.85);
-
-  /* border radius */
+  /* Border radius */
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 24px;
   --radius-xl: 32px;
   --radius-full: 999px;
 
-  /* spaicing */
+  /* Spacing */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -75,23 +77,52 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* transitions */
+  /* Transitions */
   --transition-fast: 150ms ease;
   --transition-normal: 250ms ease;
   --transition-slow: 350ms ease;
-
-  line-height: 1.5;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
 }
 
-/* css reset */
+/* DARK THEME */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-background: #211e29;
+  --color-surface: #302a3b;
+  --color-primary: #493849;
+  --color-secondary: #51436a;
+  --color-highlight: #554b3b;
+  --color-mint: #29483e;
+  --color-accent: #82c5ad;
+  --color-sky: #304958;
+  --color-pink: #503742;
+  --color-card-yellow: #514632;
+  --color-text: #f0eaf7;
+  --color-text-muted: #b2a8bf;
+  --color-white: #ffffff;
+  --color-input: #292432;
+  --color-border: #494052;
+
+  --shadow-clay-sm:
+    4px 4px 10px rgba(0, 0, 0, 0.18), -4px -4px 10px rgba(255, 255, 255, 0.015);
+  --shadow-clay-md:
+    6px 6px 16px rgba(0, 0, 0, 0.2), -6px -6px 16px rgba(255, 255, 255, 0.015);
+  --shadow-clay-lg:
+    9px 9px 22px rgba(0, 0, 0, 0.22), -9px -9px 22px rgba(255, 255, 255, 0.015);
+  --shadow-clay-inset:
+    inset 3px 3px 8px rgba(0, 0, 0, 0.18),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.015);
+  --shadow-soft: 4px 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* GLOBAL RESET */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* GLOBAL STYLES */
 html {
   scroll-behavior: smooth;
 }
@@ -101,18 +132,35 @@ body {
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-primary);
+  font-size: var(--font-base);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-synthesis: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
 }
 
 button,
 input,
 textarea,
 select {
-  font-family: inherit;
+  font: inherit;
 }
 
 button {
   cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  color: var(--color-text);
 }
 
 a {
@@ -123,4 +171,12 @@ a {
 img {
   display: block;
   max-width: 100%;
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
